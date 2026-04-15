@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Traffic AI</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link rel="stylesheet" href="index.css">
+</head>
+<body>
+    <h1>Traffic Signal AI</h1>
+    <div class="container">
+        <div class="camera">
+            <img id="mjpeg" src="/stream" width="640" height="480" alt="stream"/>
+        </div>
+
+        <div class="panel">
+            <div style="display:flex;align-items:center;">
+                <div id="signalDot" class="signal" style="background:#999"></div>
+                <div>
+                    <div class="label" id="phaseText">PHASE</div>
+                    <div class="small" id="countdownText">-- s</div>
+                </div>
+            </div>
+
+            <div class="small" style="margin-top:10px;">
+                Pedestrian: <span id="pedText">—</span>
+            </div>
+
+            <div class="metrics">
+                <div>Det TTL: <span id="detttl">-</span> s</div>
+                <div>Active pers. detections: <span id="actdets">-</span></div>
+                <div>Last det latency: <span id="latency">-</span> s</div>
+            </div>
+
+            <div style="margin-top:12px;">
+                <a href="/heatmap_page">Heatmap</a>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <p>made @Govind</p>
+    </footer>
+
+<script src="script.js">
+</script>
+</body>
+</html>
