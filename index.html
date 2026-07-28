@@ -1,47 +1,251 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-    <title>Traffic AI</title>
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <link rel="stylesheet" href="index.css">
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+<title>TrafficAI · Mission Control</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet"/>
 </head>
 <body>
-    <h1>Traffic Signal AI</h1>
-    <div class="container">
-        <div class="camera">
-            <img id="mjpeg" src="/stream" width="640" height="480" alt="stream"/>
-        </div>
+</html>
 
-        <div class="panel">
-            <div style="display:flex;align-items:center;">
-                <div id="signalDot" class="signal" style="background:#999"></div>
-                <div>
-                    <div class="label" id="phaseText">PHASE</div>
-                    <div class="small" id="countdownText">-- s</div>
-                </div>
-            </div>
+<!-- ═══ LOADER ═══ -->
+<div id="loader">
+  <div class="tl-tower">
+    <div class="lamp" id="l0"></div>
+    <div class="lamp" id="l1"></div>
+    <div class="lamp" id="l2"></div>
+  </div>
+</div><!-- /app -->
 
-            <div class="small" style="margin-top:10px;">
-                Pedestrian: <span id="pedText">—</span>
-            </div>
-
-            <div class="metrics">
-                <div>Det TTL: <span id="detttl">-</span> s</div>
-                <div>Active pers. detections: <span id="actdets">-</span></div>
-                <div>Last det latency: <span id="latency">-</span> s</div>
-            </div>
-
-            <div style="margin-top:12px;">
-                <a href="/heatmap_page">Heatmap</a>
-            </div>
-        </div>
+</body>
+  <div class="loader-text">
+      </div>
     </div>
 
-    <footer>
-        <p>made @Govind</p>
-    </footer>
+    <div class="ftr">
+      <span>TRAFFIC<strong>AI</strong> · Density View</span>
+      <span id="dFtrPhase" style="font-family:var(--mono);color:#d92b2b;">● RED</span>
+    </div>
 
-<script src="script.js">
-</script>
+  </div><!-- /pgDensity -->
+
+    <div class="loader-brand">TRAFFIC<strong>AI</strong></div>
+        <div class="bar-row">
+          <div class="bar-nm">Passing (flow)</div>
+          <div class="bar-track"><div class="bar-fill" id="bP" style="width:0%;background:#639922;"></div></div>
+          <div class="bar-v" id="bvP">0</div>
+        </div>
+    <div class="loader-sub">Connecting to ai_traffic server…</div>
+  </div>
+</div>
+      </div>
+
+      <div class="bar-rows">
+        <div class="bar-row">
+          <div class="bar-nm">Waiting (queue)</div>
+          <div class="bar-track"><div class="bar-fill" id="bW" style="width:0%;background:#639922;"></div></div>
+          <div class="bar-v" id="bvW">0</div>
+        </div>
+
+<!-- ═══ APP ═══ -->
+<div class="app" id="app">
+
+  <!-- ════════ MAIN PAGE ════════ -->
+  <div class="page on" id="pgMain">
+
+    <!-- Header -->
+
+      <div class="legend">
+        <div class="leg-item"><div class="swatch" style="background:#EAF3DE;border:0.5px solid #639922;"></div>Low (0–5)</div>
+        <div class="leg-item"><div class="swatch" style="background:#faeeda;border:0.5px solid #EF9F27;"></div>Medium (6–10)</div>
+        <div class="leg-item"><div class="swatch" style="background:#fde8e8;border:0.5px solid #E24B4A;"></div>High (11+)</div>
+    <div class="hdr">
+      <div class="hdr-left">
+        <div class="dot-live" id="liveDot"></div>
+        <div class="wordmark">TRAFFIC<strong>AI</strong> <span>· Mission Control</span></div>
+      </div>
+      </div>
+      <div class="hdr-right">
+        <span id="connStatus" class="err">OFFLINE</span>
+        <button class="pill-btn" onclick="nav('density')">Density →</button>
+        <span class="sys-tag">SYS LIVE</span>
+        <span class="clock" id="clock">00:00:00</span>
+          <circle id="dSR" cx="220" cy="28" r="6" fill="#333"/>
+          <circle id="dSA" cx="220" cy="40" r="6" fill="#333"/>
+          <circle id="dSG" cx="220" cy="52" r="6" fill="#333"/>
+          <line x1="220" y1="68" x2="220" y2="75" stroke="#444" stroke-width="2"/>
+          <defs>
+            <marker id="a2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+              <path d="M2 1L8 5L2 9" fill="none" stroke="#34c759" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </marker>
+          </defs>
+          <line id="flowArr" x1="258" y1="99" x2="292" y2="99" stroke="#34c759" stroke-width="2.5" stroke-linecap="round" marker-end="url(#a2)" opacity="0"/>
+          <text id="dMapTxt" x="220" y="168" text-anchor="middle" font-size="11" font-weight="600" font-family="monospace" fill="#d92b2b">RED — vehicles stopped</text>
+        </svg>
+    <div class="den-hdr">
+      <button class="pill-btn" onclick="nav('main')">← Back</button>
+    </div>
+    <!-- Signal strip -->
+    <div class="sig-strip">
+          <rect x="210" y="18" width="20" height="50" rx="4" fill="#1a1a1a"/>
+      <div>
+          <div class="tl-box-h tl-box">
+            <div class="tl-l" id="dvG"></div>
+          </div>
+          <text id="tcP" x="357" y="124" text-anchor="middle" font-size="14" font-weight="600" font-family="monospace" fill="#27500A">0</text>
+            <div style="display:flex;align-items:baseline;gap:4px;">
+              <span style="font-family:var(--mono);font-size:clamp(20px,4vw,26px);font-weight:700;transition:color .3s;" id="dCdown">--</span>
+            </div>
+        </div>
+        <div class="prog-bar" style="margin-top:8px;">
+          <div class="prog-fill" id="dPf" style="background:#d92b2b;width:100%;"></div>
+      </div>
+
+      <div>
+        <div class="card-lbl">Pedestrian signal</div>
+        <div class="sig-row">
+            <div class="ped-l" id="dpG"></div>
+          <text x="357" y="109" text-anchor="middle" font-size="9"  fill="#3B6D11">after stop line</text>
+            <div class="ped-l" id="dpR"></div>
+          </div>
+          <span class="ped-pill" id="dPedPill" style="color:var(--ink3);border-color:var(--bdr);background:transparent;">
+          <rect id="zP" x="245" y="78" width="225" height="54" rx="4" fill="#EAF3DE" opacity=".9"/>
+          <text x="357" y="96"  text-anchor="middle" font-size="10" font-weight="500" fill="#27500A">Passing</text>
+            <span>✋</span><span>STOP</span>
+          </span>
+        </div>
+          <text id="tcW" x="112" y="124" text-anchor="middle" font-size="14" font-weight="600" font-family="monospace" fill="#27500A">0</text>
+        <div style="font-size:10px;color:var(--ink3);margin-top:6px;" id="dPedCap">
+          Waiting for server…
+          <text x="112" y="96"  text-anchor="middle" font-size="10" font-weight="500" fill="#27500A">Waiting</text>
+          <text x="112" y="109" text-anchor="middle" font-size="9"  fill="#3B6D11">before stop line</text>
+        </div>
+          <line x1="220" y1="75" x2="220" y2="135" stroke="white" stroke-width="3" opacity=".9"/>
+          <rect id="zW" x="10"  y="78" width="205" height="54" rx="4" fill="#EAF3DE" opacity=".9"/>
+      </div>
+          <rect x="0" y="75" width="480" height="60" fill="#d3d1c7" opacity=".45"/>
+          <line x1="0"   y1="105" x2="195" y2="105" stroke="white" stroke-width="1.5" stroke-dasharray="14 8" opacity=".7"/>
+          <line x1="245" y1="105" x2="480" y2="105" stroke="white" stroke-width="1.5" stroke-dasharray="14 8" opacity=".7"/>
+    </div>
+      <div class="road-wrap">
+        <svg width="100%" height="100%" viewBox="0 0 480 210" preserveAspectRatio="xMidYMid meet">
+
+    <!-- Density body -->
+    <div class="den-body">
+      <div class="den-title">Vehicle density — Signal A</div>
+      <div class="den-desc">Vehicles waiting before and passing after the stop line</div>
+
+          <div class="ped-box" style="flex-direction:row;gap:6px;padding:6px 8px;">
+        </div>
+          </div>
+              <span style="font-size:10px;color:var(--ink3);">s left</span>
+          <div>
+            <div class="phase-txt" id="dPhTxt" style="color:#d92b2b;font-size:clamp(13px,2.5vw,17px);">RED</div>
+            <div class="tl-l" id="dvR"></div>
+            <div class="tl-l" id="dvA"></div>
+        <div class="card-lbl">Signal state</div>
+        <div class="sig-row">
+
+        <div class="wordmark">TRAFFIC<strong>AI</strong> <span>· Density Map</span></div>
+        <div class="den-sub">Signal A — live vehicle density</div>
+      </div>
+      <div class="den-hdr-text">
+      <span id="ftrPhase" style="font-family:var(--mono);color:#d92b2b;">● RED</span>
+
+
+    <!-- Header -->
+  </div><!-- /pgMain -->
+
+  <!-- ════════ DENSITY PAGE ════════ -->
+  <div class="page" id="pgDensity">
+    </div>
+      </div>
+    </div>
+
+    <div class="ftr">
+      <span>TRAFFIC<strong>AI</strong> · Mission Control</span>
+        <div class="mc-val" id="mThr">--</div>
+      </div>
+    </div>
+
+      <div class="mc" style="border-left:0.5px solid var(--bdr);">
+        <div class="mc-lbl">Throughput</div>
+    <!-- Top 3-panel grid -->
+        <div class="mc-lbl">Detection TTL</div>
+      <div class="mc" style="border-left:0.5px solid var(--bdr);">
+        <div class="mc-lbl">Last Latency</div>
+        <div class="mc-val" id="mLat">--</div>
+      </div>
+        <div class="mc-val" id="mTtl">--</div>
+      </div>
+    <div class="top-grid">
+
+      <!-- Feed: real MJPEG from /stream -->
+      <div class="card card-feed">
+        <div class="card-lbl">Live Feed</div>
+        <div class="feed-frame" id="feedWrap">
+      <div class="mc" style="border-left:0.5px solid var(--bdr);">
+          <div class="rec-wrap"><div class="rec-blink"></div>REC</div>
+        <div class="mc-val" id="mDet">--</div>
+      </div>
+          <span id="feedMsg">Connecting to camera stream…</span>
+        </div>
+        <div style="font-size:10px;color:var(--ink3);">CAM-01 · Signal A</div>
+    <div class="metrics">
+      <div class="mc">
+        <div class="mc-lbl">Active Detections</div>
+      </div>
+
+
+    </div><!-- /top-grid -->
+
+    <!-- Metrics row: pulled live from /api/state -->
+      <!-- Signal: driven by /api/state -->
+      </div>
+          <button class="pill-btn" onclick="resetCount()">↺ Reset</button>
+        </div>
+      <div class="card card-signal">
+        <div class="card-lbl">Signal State</div>
+        <div class="sig-body">
+          <div class="tl-box">
+            <div class="tl-l" id="vR"></div>
+            <div class="tl-l" id="vA"></div>
+            <div class="tl-l" id="vG"></div>
+          </div>
+          <div class="sig-mid">
+            <div class="phase-txt" id="phTxt" style="color:#d92b2b;">RED</div>
+            <div class="cdown"     id="cdown" style="color:#d92b2b;">--</div>
+        <div class="cnt-caption" id="cntCaption">waiting for server…</div>
+        <div class="count-bottom">
+          <span class="count-line-note">Detection TTL: <span id="ttlVal">--</span>s</span>
+        <div class="big-num" id="bigNum" style="opacity:.4;">0000</div>
+            <span id="cntLabel">PAUSED</span>
+          </div>
+        </div>
+            <div style="font-size:9px;color:var(--ink3);margin-bottom:2px;">seconds</div>
+            <div class="prog-bar">
+            <span style="width:5px;height:5px;border-radius:50%;background:currentColor;display:inline-block;flex-shrink:0;"></span>
+              <div class="prog-fill" id="pf" style="background:#d92b2b;width:100%;"></div>
+          </span>
+        </div>
+          <div class="cnt-badge paused" id="cntBadge">
+      </div>
+        <div class="count-top">
+          <div class="card-lbl" style="margin:0;">Vehicle Count</div>
+
+      <!-- Count: vehicle tally from detection results -->
+      <div class="card card-count">
+            </div>
+        </div>
+            <span>✋</span><span>DON'T WALK</span>
+        <div style="text-align:center;margin-top:4px;">
+          <span class="ped-pill" id="pedPill" style="color:var(--ink3);border-color:var(--bdr);background:transparent;">
+          </div>
+          <div class="ped-box">
+          </div>
+
 </body>
 </html>
