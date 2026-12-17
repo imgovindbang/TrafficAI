@@ -1,168 +1,111 @@
-🚦 AI-Based Smart Traffic Control System
+# TrafficAI
 
-Real-Time Traffic Optimization using YOLO + Raspberry Pi
-📌 Overview
+TrafficAI is a Raspberry Pi prototype that uses YOLOv8 Nano to detect vehicles and pedestrians from a live camera feed. It controls a single set of red, yellow and green LEDs and serves an annotated video stream, a traffic heatmap and signal data through Flask.
 
-Traditional traffic signals operate on fixed timers, leading to unnecessary congestion and inefficient traffic flow.
+This project is intended for bench demonstrations. It does not coordinate multiple roads or control real intersections.
 
-This project introduces an AI-powered adaptive traffic control system that dynamically adjusts signal timings based on real-time vehicle density and pedestrian detection using YOLOv8 object detection.
+## How it works
 
-Built on a Raspberry Pi, the system processes live camera input, makes intelligent decisions, and controls traffic signals via GPIO — all while providing a live web dashboard.
+1. The Pi captures 640 × 480 video using `rpicam-vid`. OpenCV decodes the frames.
+2. A separate process runs YOLOv8n on sampled frames, targeting one inference request per second.
+3. The application retains detection results for three seconds to keep boxes visible between updates. It adds vehicle positions to a 16 × 12 heatmap.
+4. The controller updates the LED signal based on vehicle presence and pedestrian detections.
 
-🎯 Key Features
-🚗 Real-time vehicle detection (car, truck, bus, motorbike)
-🚶 Pedestrian detection with interrupt handling
-🧠 Dynamic signal control based on traffic density
-⏱️ Adaptive green light timing (no fixed timers)
-📊 Live traffic heatmap visualization
-🌐 Web dashboard (live stream + analytics)
-⚡ Optimized inference using multiprocessing
+The heatmap shows where vehicles appear frequently. A stationary vehicle can contribute more than once, so the heatmap does not measure unique vehicles.
 
+## Signal behavior
 
-🧩 System Architecture
-Camera (rpicam-vid)
-        ↓
-YOLOv8 Object Detection (Ultralytics)
-        ↓
-Traffic Analysis Engine
-        ↓
-Decision Logic (Dynamic Timing)
-        ↓
-GPIO Control (LED Signals)
-        ↓
-Flask Web Server (Dashboard + API)
+| Condition | Controller action |
+| --- | --- |
+| Normal cycle | Starts green with a 15-second countdown. When green expires, red lasts one controller update before green resumes. |
+| No vehicles detected during green | Adds 10 seconds if more than 5 seconds have passed since the idle timer started or was last reset. Extensions can repeat. |
+| Pedestrian detected | Switches to yellow for 5 seconds, then red for a 15-second crossing period. Green resumes with 25 seconds. |
 
+These are nominal durations. The software subtracts a fixed amount per update, so actual timing depends on processing speed. A person who stays in view can trigger another crossing.
 
-🧠 Core Logic (How It Actually Works)
-1. Traffic Density Calculation
+## Hardware
 
-Each detected object is assigned a weight:
+- Raspberry Pi 4 running 64-bit Raspberry Pi OS
+- Compatible camera module
+- Red, yellow and green LEDs
+- Three current-limiting resistors, breadboard and jumper wires
 
-Cars → 1.0
-Motorbikes → 0.8
-Trucks → 2.0
-Buses → 2.5
+With the Pi powered off, connect each GPIO output through its own resistor to the LED anode. Connect the cathodes to a common ground.
 
-👉 Traffic Score Formula:
+| Signal | BCM GPIO | Physical pin |
+| --- | ---: | ---: |
+| Red | 17 | 11 |
+| Yellow | 27 | 13 |
+| Green | 22 | 15 |
+| Ground | — | 6 |
 
-Traffic Score = Σ (Vehicle Count × Weight)
-2. Signal Decision Algorithm
-The road with the highest traffic score gets priority
-Green signal duration is proportional to traffic density
-Minimum and maximum timing thresholds are applied
-3. Pedestrian Handling
-If a pedestrian is detected:
-Current cycle is interrupted (if safe)
-Pedestrian crossing phase is activated
-4. Detection Persistence (TTL System)
-Each detection is stored for 3 seconds
-Prevents flickering signals due to missed frames
-📸 Demo (Add Your Screenshots Here)
+## Installation
 
+Run these commands on the Raspberry Pi. Confirm that the camera appears in the output of `rpicam-vid --list-cameras` before starting the server.
 
-🗂️ Project Structure
-├── ai_traffic.py       # Main backend (AI + Flask + GPIO)
-├── index.html         # Dashboard UI
-├── heatmap.html       # Heatmap visualization
-├── index.css          # Styling
-├── script.js          # Frontend logic
-├── README.md          # Documentation
+```bash
+sudo apt update
+sudo apt install -y git python3-venv python3-rpi.gpio rpicam-apps
+rpicam-vid --list-cameras
+```
 
+Clone the repository and create a Python environment with access to the system GPIO package.
 
-
-⚙️ Tech Stack
-Python
-OpenCV
-YOLOv8 (Ultralytics)
-Flask
-NumPy
-Raspberry Pi GPIO
-HTML, CSS, JavaScript
-
-
-
-🔌 Hardware Requirements
-Raspberry Pi (Recommended: Pi 4)
-Camera Module
-LEDs (Red, Yellow, Green)
-Jumper Wires
-
-🔧 GPIO Configuration
-
-Signal	GPIO Pin
-🔴 RED	GPIO 17
-🟡 YELLOW	GPIO 27
-🟢 GREEN	GPIO 22
-
-
-🛠️ Installation & Setup
-1. Clone Repository
+```bash
 git clone https://github.com/imgovindbang/TrafficAI.git
+cd TrafficAI
+python3 -m venv --system-site-packages .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
+python -m pip install ultralytics opencv-python numpy flask
+```
 
+If you downloaded the ZIP, extract it and open the `TrafficAI-main` directory instead of cloning. Start with the virtual environment command.
 
-2. Environment Setup
+## Run
 
-Tested on:
+From the project directory, run the following commands.
 
-Raspberry Pi OS (64-bit)
-Python 3.9+
+```bash
+source .venv/bin/activate
+python ai_traffic.py
+```
 
-Install dependencies:
+The first run may require internet access to download `yolov8n.pt`. For offline use, place the model file beside `ai_traffic.py` before starting.
 
-pip install opencv-python numpy flask ultralytics
-3. Run the System
-sudo OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 ai_traffic.py
-🌐 Access Dashboard
+Open [http://localhost:5000](http://localhost:5000) on the Pi. From another device on the same trusted network, use `http://<pi-ip>:5000`. Run `hostname -I` on the Pi to find its IP address. The server exposes the camera feed without authentication.
 
+Press Ctrl+C in the terminal to stop the server.
 
-Open in browser:
+## Web interface and API
 
-http://192.168.2.1:5000
-📡 API Endpoints
-🔹 Get Traffic State
-GET /api/state
+| GET route | Output |
+| --- | --- |
+| `/` | Basic video page with a link to the heatmap |
+| `/stream` | Annotated MJPEG stream |
+| `/heatmap_page` | Heatmap viewer |
+| `/heatmap` | Current heatmap as a JPEG image |
+| `/api/state` | Signal phase, countdown, crossing status and detection diagnostics as JSON |
 
-Sample Response:
-{
-  "active_signal": "north",
-  "vehicle_count": 18,
-  "traffic_score": 26.5,
-  "pedestrian_detected": true,
-  "green_time_remaining": 12
-}
+To check the controller from a second terminal, run the following command.
 
-🔹 Other Endpoints
-/ → Main dashboard
-/stream → Live video feed
-/heatmap → Heatmap image
-/heatmap_page → Heatmap UI
+```bash
+curl http://localhost:5000/api/state
+```
 
-⚡ Performance Metrics
-~10–15 FPS on Raspberry Pi 4
-~30% CPU reduction using thread limits
-Stable detection with TTL smoothing
-Real-time decision latency < 200 ms
+The `pedestrian` field indicates an active crossing. The `active_persistent_detections` field counts retained batches of detections, so it can differ from the number of vehicles in view.
 
-🚧 Challenges Faced
-Running YOLO efficiently on limited hardware
-Reducing latency while maintaining accuracy
-Handling inconsistent detections (false positives)
-Synchronizing multiprocessing with GPIO control
+## Known limitations
 
-🚀 Future Improvements
-Multi-camera intersection support
-Custom-trained model for Indian traffic conditions
-Emergency vehicle detection (ambulance priority 🚑)
-Edge TPU / GPU acceleration
-Reinforcement learning for smarter signal optimization
-Cloud-based monitoring dashboard
+- The custom dashboard is incomplete. Flask uses built-in fallback pages because the templates are missing from `templates/`. The root-level `index.html` does not load `index.css` or `script.js`, and the JavaScript contains syntax errors.
+- During yellow, the API reports the green countdown. Use `phase` to identify the active LED.
+- The vehicle filter accepts `motorbike`, while the standard YOLOv8n model uses `motorcycle`. Motorcycle detections may be skipped.
+- The controller checks whether vehicles are present. It does not rank roads by weighted traffic density.
 
-📌 Key Learning Outcomes
-Real-time AI system design
-Edge computing with Raspberry Pi
-Computer vision optimization
-Backend + hardware integration (Flask + GPIO)
-System-level thinking (not just coding)
-👨‍💻 Author
+## Author
 
-Govind Bang
+[Govind Bang](https://github.com/imgovindbang)
+
+## License
+
+[MIT License](LICENSE)
